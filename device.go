@@ -166,19 +166,29 @@ func (d *Device) nameRooms(ctx context.Context, m *floormap.Map) error {
 	if err != nil {
 		return err
 	}
-	ids, err := decodeRoomMapping(result)
+	mapping, err := decodeRoomMapping(result)
 	if err != nil {
 		return err
 	}
 	for i := range m.Rooms {
-		m.Rooms[i].Name = d.rooms[ids[m.Rooms[i].ID]]
+		for _, room := range mapping {
+			if room.id == m.Rooms[i].ID {
+				m.Rooms[i].Name = d.rooms[room.cloudID]
+			}
+		}
 	}
 	return nil
 }
 
-// decodeRoomMapping returns the cloud's room IDs by the vacuum's. The data is
-// a list of [vacuum ID, cloud ID, ...] lists, or a single such list.
-func decodeRoomMapping(data []byte) (map[int]string, error) {
+// roomMapping links a vacuum's ID of a room to the cloud's.
+type roomMapping struct {
+	id      int
+	cloudID string
+}
+
+// decodeRoomMapping decodes a list of [vacuum ID, cloud ID, ...] lists, or a
+// single such list.
+func decodeRoomMapping(data []byte) ([]roomMapping, error) {
 	var entries []json.RawMessage
 	if err := json.Unmarshal(data, &entries); err != nil {
 		return nil, fmt.Errorf("roborocksdk: decode room mapping: %w", err)
@@ -186,7 +196,7 @@ func decodeRoomMapping(data []byte) (map[int]string, error) {
 	if len(entries) > 0 && entries[0][0] != '[' {
 		entries = []json.RawMessage{data}
 	}
-	ids := make(map[int]string, len(entries))
+	var mapping []roomMapping
 	for _, entry := range entries {
 		var fields []flexStr
 		if err := json.Unmarshal(entry, &fields); err != nil {
@@ -196,10 +206,10 @@ func decodeRoomMapping(data []byte) (map[int]string, error) {
 			continue
 		}
 		if id, err := strconv.Atoi(string(fields[0])); err == nil {
-			ids[id] = string(fields[1])
+			mapping = append(mapping, roomMapping{id, string(fields[1])})
 		}
 	}
-	return ids, nil
+	return mapping, nil
 }
 
 // Address returns the vacuum's address on the LAN, discovering it if needed.

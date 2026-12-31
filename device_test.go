@@ -451,19 +451,13 @@ func TestCloudRejectsCredentials(t *testing.T) {
 }
 
 func TestDecodeRoomMapping(t *testing.T) {
-	for data, want := range map[string]map[int]string{
-		`[]`:                        {},
-		`[[16,"1001"],[17,1002,3]]`: {16: "1001", 17: "1002"},
-		`[16,"1001"]`:               {16: "1001"},
+	for data, want := range map[string][]roomMapping{
+		`[]`:                        nil,
+		`[[17,"1001"],[16,1002,3]]`: {{17, "1001"}, {16, "1002"}},
+		`[16,"1001"]`:               {{16, "1001"}},
 	} {
-		got, err := decodeRoomMapping([]byte(data))
-		if err != nil || len(got) != len(want) {
+		if got, err := decodeRoomMapping([]byte(data)); err != nil || !slices.Equal(got, want) {
 			t.Errorf("%s = %v, %v", data, got, err)
-		}
-		for id, name := range want {
-			if got[id] != name {
-				t.Errorf("%s = %v", data, got)
-			}
 		}
 	}
 }
