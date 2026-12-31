@@ -1,47 +1,63 @@
 # roborocksdk
 
-A Go library, and a small command, for Roborock robot vacuums. It uses only the
-standard library.
+**Control Roborock vacuums from Go, over your own network.**
 
-It can log in to a Roborock account, list its devices, read a vacuum's status
-over the LAN, and get the map of the home as data or as a PNG image.
+A Go library without dependencies, plus a command-line client, a terminal UI and
+an MCP server built on it.
 
-## What goes where
+| | What it is | |
+| --- | --- | --- |
+| **roborocksdk** | Go library, using only the standard library | [guide](website/library/index.md) |
+| **[roborockctl](cmd/roborockctl)** | command-line client, with JSON output | [docs](website/roborockctl.md) |
+| **[roborocktui](cmd/roborocktui)** | terminal UI, with the map of your home | [docs](website/roborocktui.md) |
+| **[roborockmcp](cmd/roborockmcp)** | MCP server, so that AI assistants can control the vacuum | [docs](website/roborockmcp.md) |
 
-| Operation | Path |
-| --- | --- |
-| Login, list of devices and rooms | Roborock's cloud |
-| Status and commands | the LAN, TCP port 58867 |
-| Finding the vacuum's address | the LAN, UDP port 58866; otherwise Roborock's cloud |
-| Map | Roborock's cloud (MQTT), as vacuums don't provide it over the LAN |
-
-Vacuums using protocol version `1.0` are supported. The B01 models (Q7 and Q10
-series), washers and wet-dry vacuums are not. `roborockctl devices` shows the version.
-
-## Command
+## Install
 
 ```sh
-go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest
+go get github.com/karoloslykos/roborocksdk
 
-roborockctl login         # asks for your email address and the code sent to it
-roborockctl devices
-roborockctl status
-roborockctl map home.png
+go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest
+go install github.com/karoloslykos/roborocksdk/cmd/roborocktui@latest
+go install github.com/karoloslykos/roborocksdk/cmd/roborockmcp@latest
 ```
 
-The login is kept in `roborock/state.json` in your configuration directory
-(`~/.config` on Linux). That file gives control over your devices: keep it secret.
+This needs Go 1.26 or later. In a clone of this repository, use
+`go run ./cmd/roborockctl` instead.
 
-If your vacuum isn't found, pass its IP address with `-address`. Use `-v` to see
-what is going on.
+## Quick start
 
-## Library
+### roborockctl
+
+```sh
+roborockctl login                       # with a code sent by email
+roborockctl status
+roborockctl clean kitchen "living room"
+roborockctl set fan-speed quiet
+roborockctl dock
+```
+
+### roborocktui
+
+```sh
+roborocktui
+```
+
+### roborockmcp
+
+```sh
+claude mcp add roborock --scope user -- roborockmcp
+```
+
+The three share one login.
+
+### Library
 
 ```go
 client := roborocksdk.NewClient()
 challenge, err := client.RequestCode(ctx, "you@example.com")
 account, err := client.Login(ctx, challenge, code) // the code from the email
-home, err := client.Home(ctx, account)
+home, err := client.Home(ctx, account)             // store both, as JSON for instance
 
 device, err := roborocksdk.NewDevice(account, home.Devices[0], roborocksdk.WithRooms(home.Rooms))
 defer device.Close()
@@ -49,22 +65,44 @@ defer device.Close()
 status, err := device.Status(ctx)
 fmt.Println(status.State, status.Battery)
 
-m, err := device.Map(ctx)
-err = m.EncodePNG(file, nil)
+rooms, err := device.Rooms(ctx)
+err = device.CleanRooms(ctx, []int{rooms[0].ID}, 1)
 ```
 
-Store `account` and `home` (as JSON, for instance) rather than requesting them
-each time, as Roborock limits how often that is possible.
+## What goes where
 
-Commands without a method of their own are available through `Call`:
+| | |
+| --- | --- |
+| Status, commands, settings, history | directly to the vacuum, TCP port 58867 |
+| Finding the vacuum | your network, UDP port 58866; otherwise Roborock's cloud |
+| Login, list of devices and rooms, routines | Roborock's cloud |
+| Maps | Roborock's cloud, as vacuums don't provide them over the network |
 
-```go
-_, err = device.Call(ctx, "app_start", nil) // also app_pause, app_stop, app_charge
+## Which vacuums
+
+Those with protocol version `1.0`, which `roborockctl devices` shows. That is most
+of them, but not the Q7 and Q10 series, washers and wet-dry vacuums. It is
+developed with a Qrevo. Which commands and settings work depends on the model.
+
+## Development
+
+The library is the module at the root, and each tool has its own under `cmd`.
+`go.work` ties them together. In each module you touched, run:
+
+```sh
+gofmt -l . && go vet ./... && go test -race ./... && golangci-lint run ./...
 ```
+
+The tests use a fake vacuum, in `internal/fakevacuum`.
 
 ## Credits
 
-The protocol is not documented by Roborock. This implementation relies on what
+Roborock doesn't document the protocol. This implementation relies on what
 [python-roborock](https://github.com/Python-roborock/python-roborock) and
 [roborocli](https://github.com/jwmoss/roborocli) found out about it.
+
 This project is not affiliated with Roborock.
+
+## License
+
+[MIT](LICENSE)

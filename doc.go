@@ -17,7 +17,12 @@
 //	device, err := roborocksdk.NewDevice(account, home.Devices[0], roborocksdk.WithRooms(home.Rooms))
 //	defer device.Close()
 //	status, err := device.Status(ctx)
+//	err = device.CleanRooms(ctx, []int{16}, 1)
+//	err = device.Dock(ctx)
 //	m, err := device.Map(ctx)
+//
+// Commands return once the vacuum has accepted them. Not every vacuum has all
+// features; it returns [ErrUnsupportedMethod] or a [DeviceError] for those it lacks.
 //
 // Vacuums only hand out their map through Roborock's MQTT broker, so
 // [Device.Map] uses the cloud. So does finding a vacuum's address if it can't be
