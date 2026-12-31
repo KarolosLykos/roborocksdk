@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.KarolosLykos/roborockmcp",
+  "title": "Roborock (roborockmcp)",
+  "description": "See and control Roborock robot vacuums over your own network.",
+  "version": "0.0.0",
+  "websiteUrl": "https://karoloslykos.github.io/roborocksdk/roborockmcp/",
+  "repository": {
+    "url": "https://github.com/KarolosLykos/roborocksdk",
+    "source": "github",
+    "subfolder": "cmd/roborockmcp"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "",
+      "fileSha256": "",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
