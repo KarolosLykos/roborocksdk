@@ -1,0 +1,240 @@
+# Builds and publishes roborockctl, roborocktui and roborockmcp. Run by .github/workflows/release.yml,
+# which tags the modules first; see that workflow for the release steps.
+version: 2
+
+project_name: roborocksdk
+
+builds:
+  - id: roborockctl
+    dir: cmd/roborockctl
+    main: .
+    binary: roborockctl
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+  - id: roborocktui
+    dir: cmd/roborocktui
+    main: .
+    binary: roborocktui
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+  - id: roborockmcp
+    dir: cmd/roborockmcp
+    main: .
+    binary: roborockmcp
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: roborockctl
+    ids: [roborockctl]
+    name_template: "roborockctl_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - src: cmd/roborockctl/README.md
+        dst: README.md
+
+  - id: roborocktui
+    ids: [roborocktui]
+    name_template: "roborocktui_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - src: cmd/roborocktui/README.md
+        dst: README.md
+
+  - id: roborockmcp
+    ids: [roborockmcp]
+    name_template: "roborockmcp_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - src: cmd/roborockmcp/README.md
+        dst: README.md
+
+# Homebrew casks, pushed to KarolosLykos/homebrew-tap. Skipped until the
+# HOMEBREW_TAP_TOKEN secret exists, and for prereleases.
+homebrew_casks:
+  - name: roborockctl
+    ids: [roborockctl]
+    binaries: [roborockctl]
+    description: Command-line tool for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborockctl/
+    license: MIT
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}auto{{ else }}true{{ end }}'
+    repository:
+      owner: KarolosLykos
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}" # GoReleaser accepts only this exact form
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    # The binaries aren't signed by Apple, so macOS would refuse to run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/roborockctl"]
+          end
+
+  - name: roborocktui
+    ids: [roborocktui]
+    binaries: [roborocktui]
+    description: Terminal UI for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborocktui/
+    license: MIT
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}auto{{ else }}true{{ end }}'
+    repository:
+      owner: KarolosLykos
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}" # GoReleaser accepts only this exact form
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    # The binaries aren't signed by Apple, so macOS would refuse to run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/roborocktui"]
+          end
+
+  - name: roborockmcp
+    ids: [roborockmcp]
+    binaries: [roborockmcp]
+    description: MCP server for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborockmcp/
+    license: MIT
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}auto{{ else }}true{{ end }}'
+    repository:
+      owner: KarolosLykos
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}" # GoReleaser accepts only this exact form
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    # The binaries aren't signed by Apple, so macOS would refuse to run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/roborockmcp"]
+          end
+
+# AUR packages. Skipped until the AUR_KEY secret exists, and for prereleases.
+aurs:
+  - name: roborockctl-bin
+    ids: [roborockctl]
+    description: Command-line tool for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborockctl/
+    license: MIT
+    maintainers: ["Karolos Lykos <https://github.com/KarolosLykos>"]
+    provides: [roborockctl]
+    conflicts: [roborockctl]
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}auto{{ else }}true{{ end }}'
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    git_url: ssh://aur@aur.archlinux.org/roborockctl-bin.git
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    package: |-
+      install -Dm755 "./roborockctl" "${pkgdir}/usr/bin/roborockctl"
+      install -Dm644 "./LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+      install -Dm644 "./README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+  - name: roborocktui-bin
+    ids: [roborocktui]
+    description: Terminal UI for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborocktui/
+    license: MIT
+    maintainers: ["Karolos Lykos <https://github.com/KarolosLykos>"]
+    provides: [roborocktui]
+    conflicts: [roborocktui]
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}auto{{ else }}true{{ end }}'
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    git_url: ssh://aur@aur.archlinux.org/roborocktui-bin.git
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    package: |-
+      install -Dm755 "./roborocktui" "${pkgdir}/usr/bin/roborocktui"
+      install -Dm644 "./LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+      install -Dm644 "./README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+  - name: roborockmcp-bin
+    ids: [roborockmcp]
+    description: MCP server for Roborock vacuums
+    homepage: https://karoloslykos.github.io/roborocksdk/roborockmcp/
+    license: MIT
+    maintainers: ["Karolos Lykos <https://github.com/KarolosLykos>"]
+    provides: [roborockmcp]
+    conflicts: [roborockmcp]
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}auto{{ else }}true{{ end }}'
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    git_url: ssh://aur@aur.archlinux.org/roborockmcp-bin.git
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    package: |-
+      install -Dm755 "./roborockmcp" "${pkgdir}/usr/bin/roborockmcp"
+      install -Dm644 "./LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+      install -Dm644 "./README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Other changes
+      order: 999
+  filters:
+    exclude:
+      - '^docs:'
+      - '^style:'
+      - '^test:'
+      - '^ci:'
+      - '^chore:'
+
+release:
+  github:
+    owner: KarolosLykos
+    name: roborocksdk
+  prerelease: auto
+  header: |
+    The library, roborockctl, roborocktui and roborockmcp are all released as {{ .Tag }}.
+
+    - **Library:** `go get github.com/karoloslykos/roborocksdk@{{ .Tag }}`
+    - **Tools:** `go install github.com/karoloslykos/roborocksdk/cmd/roborocktui@{{ .Tag }}` (or `cmd/roborockctl`, `cmd/roborockmcp`), or download an archive below.
+
+    📖 [Documentation](https://karoloslykos.github.io/roborocksdk/)
