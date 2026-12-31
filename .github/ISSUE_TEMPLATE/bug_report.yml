@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in the library, roborockctl, roborocktui or roborockmcp doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please never paste your
+        `state.json`: it gives control over your vacuum. Remove IP addresses, device IDs and
+        room names you'd rather not share from any output.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Library (roborocksdk)
+        - roborockctl
+        - roborocktui
+        - roborockmcp
+        - Docs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release tag (e.g. `v0.1.0`) or commit (`git rev-parse --short HEAD`) you built from.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error output
+      description: The exact error, e.g. the line from roborocktui's activity log or roborockctl's output, with `-v` added.
+      render: text
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `roborocktui`
+        2. Open Rooms and press `enter`
+        3. ...
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, terminal (for roborocktui), Go version (for the library), vacuum model.
+      placeholder: Arch Linux, kitty, Go 1.27, Qrevo

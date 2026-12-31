@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest something new for the library, roborockctl, roborocktui or roborockmcp.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Library (roborocksdk)
+        - roborockctl
+        - roborocktui
+        - roborockmcp
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The problem or use case, not just the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How you'd like it to work, if you have an idea.
+  - type: textarea
+    id: api
+    attributes:
+      label: Protocol details
+      description: The vacuum's method or the Roborock app's feature involved, if you know it.

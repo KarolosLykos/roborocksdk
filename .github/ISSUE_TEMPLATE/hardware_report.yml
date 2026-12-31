@@ -1,0 +1,47 @@
+name: Vacuum report
+description: Tried roborocksdk on your vacuum? Tell us what works.
+title: "Vacuum report: "
+labels: [hardware-test]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test! roborocksdk is developed with a Qrevo, so reports from other
+        models are very welcome. A report that something works is just as useful as one that it doesn't.
+  - type: input
+    id: hardware
+    attributes:
+      label: Vacuum
+      description: The model, as shown by `roborockctl devices`, and the dock if it has one.
+      placeholder: Roborock S8 Pro Ultra
+    validations:
+      required: true
+  - type: textarea
+    id: feature
+    attributes:
+      label: What you tried
+      description: Which commands or features, and with which tool.
+      placeholder: "roborockctl: status, clean with two rooms, set fan-speed, empty"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - It worked
+        - It partly worked
+        - It failed
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a failure, the exact error from roborockctl's output or roborocktui's activity log.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release tag or commit you used.

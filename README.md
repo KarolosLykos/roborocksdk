@@ -100,7 +100,10 @@ Those with protocol version `1.0`, which `roborockctl devices` shows. That is mo
 of them, but not the Q7 and Q10 series, washers and wet-dry vacuums. It is
 developed with a Qrevo. Which commands and settings work depends on the model.
 
-## Development
+## Contributing
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Reports about other models than the Qrevo are especially useful.
 
 The library is the module at the root, and each tool has its own under `cmd`.
 `go.work` ties them together. In each module you touched, run:
