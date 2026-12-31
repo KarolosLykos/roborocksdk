@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/karoloslykos/roborocksdk/floormap"
 	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
 
@@ -280,7 +281,10 @@ func (b *fakeBroker) serve(conn net.Conn) {
 				respond(`"result":{"ip":"` + b.address + `","ssid":"wifi"}`)
 			case "get_room_mapping":
 				respond(`"result":[[16,"1001",12],[17,"1002",6]]`)
-			case "get_map_v1":
+			case "get_map_v1", "get_clean_record_map":
+				if request.Method == "get_clean_record_map" && string(request.Params) != "[1700000000]" {
+					b.t.Errorf("broker: record %s", request.Params)
+				}
 				respond(`"result":["ok"]`)
 				envelope := b.sealMap(request)
 				// Send it in two parts, in the wrong order.
@@ -414,8 +418,12 @@ func TestMap(t *testing.T) {
 		[]byte{16<<3 | 7, 17<<3 | 7},
 	)
 	d := newTestDevice(t, broker.account, WithRooms([]Room{{ID: 1001, Name: "Kitchen"}}))
-	for range 2 { // the second time over the same connection
-		m, err := d.Map(testContext(t))
+	for i := range 3 { // all over the same connection
+		get := d.Map
+		if i == 2 {
+			get = func(ctx context.Context) (*floormap.Map, error) { return d.CleanRecordMap(ctx, 1700000000) }
+		}
+		m, err := get(testContext(t))
 		if err != nil {
 			t.Fatal(err)
 		}

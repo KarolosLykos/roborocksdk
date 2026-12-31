@@ -119,7 +119,16 @@ func (d *Device) Call(ctx context.Context, method string, params any) (json.RawM
 // Map returns the map of the floor the vacuum is on. It uses Roborock's
 // cloud, as vacuums don't provide their map over the LAN.
 func (d *Device) Map(ctx context.Context) (*floormap.Map, error) {
-	raw, err := d.RawMap(ctx)
+	return d.fetchMap(ctx, "get_map_v1", nil)
+}
+
+// RawMap returns the map as sent by the vacuum. See [floormap.Parse].
+func (d *Device) RawMap(ctx context.Context) ([]byte, error) {
+	return d.fetchRawMap(ctx, "get_map_v1", nil)
+}
+
+func (d *Device) fetchMap(ctx context.Context, method string, params any) (*floormap.Map, error) {
+	raw, err := d.fetchRawMap(ctx, method, params)
 	if err != nil {
 		return nil, err
 	}
@@ -133,15 +142,14 @@ func (d *Device) Map(ctx context.Context) (*floormap.Map, error) {
 	return m, nil
 }
 
-// RawMap returns the map as sent by the vacuum. See [floormap.Parse].
-func (d *Device) RawMap(ctx context.Context) ([]byte, error) {
+func (d *Device) fetchRawMap(ctx context.Context, method string, params any) ([]byte, error) {
 	conn, err := d.connectCloud(ctx)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := withDefaultTimeout(ctx, mapTimeout)
 	defer cancel()
-	return conn.call(ctx, "get_map_v1", nil, true)
+	return conn.call(ctx, method, params, true)
 }
 
 func (d *Device) nameRooms(ctx context.Context, m *floormap.Map) error {
