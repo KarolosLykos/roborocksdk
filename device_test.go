@@ -342,11 +342,11 @@ func TestStatus(t *testing.T) {
 				t.Fatal(err)
 			}
 			if s.State != StateCleaning || s.Battery != 87 || s.Error != ErrorNone || s.CleanTime != 750*time.Second ||
-				s.CleanArea != 12.345 || !s.Cleaning || s.FanPower != 102 || !s.DoNotDisturb {
+				s.CleanArea != 12.345 || !s.Cleaning || s.FanSpeed != FanBalanced || s.Job != JobFloor || !s.DoNotDisturb {
 				t.Errorf("status = %+v", s)
 			}
-			if s.MapID == nil || *s.MapID != 0 || s.WaterLevel == nil || *s.WaterLevel != 203 || s.MopMode != nil {
-				t.Errorf("optional fields = %v, %v, %v", s.MapID, s.WaterLevel, s.MopMode)
+			if s.MapID == nil || *s.MapID != 0 || s.WaterFlow != WaterHigh || s.MopRoute != 0 {
+				t.Errorf("optional fields = %v, %v, %v", s.MapID, s.WaterFlow, s.MopRoute)
 			}
 		})
 	}

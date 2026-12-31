@@ -30,12 +30,10 @@ type Status struct {
 	DryingMop bool
 	// DockError is DockErrorNone when there is no problem with the dock.
 	DockError DockError
-	// FanPower is the suction level. Its meaning depends on the model.
-	FanPower int
-	// WaterLevel and MopMode are nil on models without them. Their meaning
-	// depends on the model.
-	WaterLevel *int
-	MopMode    *int
+	FanSpeed  FanSpeed
+	// WaterFlow and MopRoute are 0 on models without them.
+	WaterFlow WaterFlow
+	MopRoute  MopRoute
 	// DoNotDisturb reports whether do-not-disturb hours are enabled.
 	DoNotDisturb bool
 	// MapID is the saved map in use, or nil if there is none.
@@ -47,21 +45,21 @@ type Status struct {
 func decodeStatus(result json.RawMessage) (*Status, error) {
 	raw := first(result)
 	var s struct {
-		State      *State    `json:"state"`
-		Battery    int       `json:"battery"`
-		Error      ErrorCode `json:"error_code"`
-		CleanTime  int64     `json:"clean_time"` // seconds
-		CleanArea  int64     `json:"clean_area"` // square millimetres
-		Job        Job       `json:"in_cleaning"`
-		Progress   int       `json:"clean_percent"`
-		Charging   int       `json:"charge_status"`
-		DryingMop  int       `json:"dry_status"`
-		DockError  DockError `json:"dock_error_status"`
-		FanPower   int       `json:"fan_power"`
-		WaterLevel *int      `json:"water_box_mode"`
-		MopMode    *int      `json:"mop_mode"`
-		DND        int       `json:"dnd_enabled"`
-		MapStatus  *int      `json:"map_status"`
+		State     *State    `json:"state"`
+		Battery   int       `json:"battery"`
+		Error     ErrorCode `json:"error_code"`
+		CleanTime int64     `json:"clean_time"` // seconds
+		CleanArea int64     `json:"clean_area"` // square millimetres
+		Job       Job       `json:"in_cleaning"`
+		Progress  int       `json:"clean_percent"`
+		Charging  int       `json:"charge_status"`
+		DryingMop int       `json:"dry_status"`
+		DockError DockError `json:"dock_error_status"`
+		FanSpeed  FanSpeed  `json:"fan_power"`
+		WaterFlow WaterFlow `json:"water_box_mode"`
+		MopRoute  MopRoute  `json:"mop_mode"`
+		DND       int       `json:"dnd_enabled"`
+		MapStatus *int      `json:"map_status"`
 	}
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return nil, fmt.Errorf("roborocksdk: decode status: %w", err)
@@ -76,7 +74,7 @@ func decodeStatus(result json.RawMessage) (*Status, error) {
 		Cleaning:  s.Job != JobNone, Job: s.Job, Progress: s.Progress,
 		Charging:  s.Charging == 1 || *s.State == StateCharging || *s.State == StateFullyCharged,
 		DryingMop: s.DryingMop != 0, DockError: s.DockError,
-		FanPower: s.FanPower, WaterLevel: s.WaterLevel, MopMode: s.MopMode,
+		FanSpeed: s.FanSpeed, WaterFlow: s.WaterFlow, MopRoute: s.MopRoute,
 		DoNotDisturb: s.DND != 0, Raw: raw,
 	}
 	const noMap = 63

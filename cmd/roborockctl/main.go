@@ -235,7 +235,7 @@ func (a *app) status(ctx context.Context) error {
 	fmt.Fprintf(w, "Battery:\t%d%%\n", status.Battery)
 	fmt.Fprintf(w, "Error:\t%s\n", status.Error)
 	fmt.Fprintf(w, "Cleaning:\t%.1f m² in %s\n", status.CleanArea, status.CleanTime)
-	fmt.Fprintf(w, "Fan power:\t%d\n", status.FanPower)
+	fmt.Fprintf(w, "Fan speed:\t%s\n", status.FanSpeed)
 	if err := w.Flush(); err != nil {
 		return err
 	}
