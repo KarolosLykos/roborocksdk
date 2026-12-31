@@ -6,6 +6,3 @@ use (
 	./cmd/roborockmcp
 	./cmd/roborocktui
 )
-
-// The tools require v0.0.0 until the library has a release.
-replace github.com/karoloslykos/roborocksdk v0.0.0 => ./

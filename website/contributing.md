@@ -16,7 +16,8 @@ The repository holds four Go modules:
 
 Each tool is its own module so that its dependencies don't end up with those who
 only import the library, which has none. `go.work` ties the modules together, so
-the tools always build against the library in your checkout. What the tools share
+the tools always build against the library in your checkout. Their `go.mod` files
+pin a published version of it, and don't have to change when the library does. What the tools share
 is in `internal/app`.
 
 Every change should pass, in each module:
@@ -63,8 +64,8 @@ that repository's contents. AUR packages (`roborockctl-bin`, `roborocktui-bin`,
 of an SSH key, without a passphrase, whose public half is on the maintainer's AUR
 account. Without its secret, each is skipped.
 
-The release commit only exists under the tools' tags. `main` doesn't need it: its
-`go.mod` files keep requiring `v0.0.0`, which `go.work` replaces with the checkout.
+The release commit only exists under the tools' tags. `main` doesn't need it, since
+development uses `go.work`.
 
 To try the GoReleaser config locally:
 
