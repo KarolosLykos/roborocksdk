@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.module.name }} (go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: [oldstable, stable]
+        module:
+          - { name: library, dir: . }
+          - { name: roborockctl, dir: cmd/roborockctl }
+          - { name: roborocktui, dir: cmd/roborocktui }
+          - { name: roborockmcp, dir: cmd/roborockmcp }
+    defaults:
+      run:
+        working-directory: ${{ matrix.module.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - run: test -z "$(gofmt -l .)"
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - uses: golangci/golangci-lint-action@v9
+        if: matrix.go == 'stable'
+        with:
+          version: v2.14.0
+          working-directory: ${{ matrix.module.dir }}
