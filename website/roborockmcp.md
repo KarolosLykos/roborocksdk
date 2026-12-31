@@ -4,7 +4,7 @@
 assistants such as Claude see and control your vacuum.
 
 ```sh
-go install github.com/karoloslykos/roborocksdk/cmd/roborockmcp@latest
+go install github.com/karoloslykos/roborocksdk/cmd/roborockmcp@latest   # or: brew install --cask karoloslykos/tap/roborockmcp
 roborockmcp login    # not needed if you use roborockctl or roborocktui
 roborockmcp status   # checks that the vacuum can be reached
 ```
@@ -27,8 +27,12 @@ Clients with a JSON configuration, such as Claude Desktop:
 }
 ```
 
-Use the full path of the program if the client can't find it. It has to run on
-the same network as the vacuum.
+Or download the bundle for Claude Desktop, `roborockmcp.mcpb`, from the
+[releases](https://github.com/karoloslykos/roborocksdk/releases) and open it. It
+contains the server, but logging in still takes one of the tools in a terminal.
+
+With the configuration above, use the full path of the program if the client
+can't find it. It has to run on the same network as the vacuum.
 
 Then ask for instance:
 

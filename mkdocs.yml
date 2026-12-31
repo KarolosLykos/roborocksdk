@@ -1,0 +1,72 @@
+site_name: roborocksdk
+site_description: Control Roborock vacuums from Go, over your own network
+site_url: https://karoloslykos.github.io/roborocksdk/
+repo_url: https://github.com/karoloslykos/roborocksdk
+repo_name: karoloslykos/roborocksdk
+edit_uri: edit/main/website/
+docs_dir: website
+site_dir: site
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: red
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: red
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  icon:
+    logo: material/robot-vacuum
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.tabs.link
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - The library:
+      - Overview: library/index.md
+      - Cleaning and moving: library/control.md
+      - Suction and mopping: library/modes.md
+      - The dock: library/dock.md
+      - Maps and rooms: library/maps.md
+      - Settings and information: library/settings.md
+      - Maintenance and history: library/maintenance.md
+      - Schedules and routines: library/schedules.md
+  - Tools:
+      - roborockctl: roborockctl.md
+      - roborocktui: roborocktui.md
+      - roborockmcp: roborockmcp.md
+  - Project:
+      - Contributing: contributing.md

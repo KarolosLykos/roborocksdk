@@ -1,5 +1,10 @@
 # roborocksdk
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/karoloslykos/roborocksdk.svg)](https://pkg.go.dev/github.com/karoloslykos/roborocksdk)
+[![CI](https://github.com/karoloslykos/roborocksdk/actions/workflows/ci.yml/badge.svg)](https://github.com/karoloslykos/roborocksdk/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-karoloslykos.github.io%2Froborocksdk-red)](https://karoloslykos.github.io/roborocksdk/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Control Roborock vacuums from Go, over your own network.**
 
 A Go library without dependencies, plus a command-line client, a terminal UI and
@@ -7,22 +12,33 @@ an MCP server built on it.
 
 | | What it is | |
 | --- | --- | --- |
-| **roborocksdk** | Go library, using only the standard library | [guide](website/library/index.md) |
-| **[roborockctl](cmd/roborockctl)** | command-line client, with JSON output | [docs](website/roborockctl.md) |
-| **[roborocktui](cmd/roborocktui)** | terminal UI, with the map of your home | [docs](website/roborocktui.md) |
-| **[roborockmcp](cmd/roborockmcp)** | MCP server, so that AI assistants can control the vacuum | [docs](website/roborockmcp.md) |
+| **roborocksdk** | Go library, using only the standard library | [guide](https://karoloslykos.github.io/roborocksdk/library/) |
+| **[roborockctl](cmd/roborockctl)** | command-line client, with JSON output | [docs](https://karoloslykos.github.io/roborocksdk/roborockctl/) |
+| **[roborocktui](cmd/roborocktui)** | terminal UI, with the map of your home | [docs](https://karoloslykos.github.io/roborocksdk/roborocktui/) |
+| **[roborockmcp](cmd/roborockmcp)** | MCP server, so that AI assistants can control the vacuum | [docs](https://karoloslykos.github.io/roborocksdk/roborockmcp/) |
+
+📖 **Full documentation: [karoloslykos.github.io/roborocksdk](https://karoloslykos.github.io/roborocksdk/)**
 
 ## Install
 
 ```sh
+# the library
 go get github.com/karoloslykos/roborocksdk
 
+# the tools, with Homebrew (macOS and Linux)
+brew install --cask karoloslykos/tap/roborockctl
+brew install --cask karoloslykos/tap/roborocktui
+brew install --cask karoloslykos/tap/roborockmcp
+
+# or with Go
 go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest
 go install github.com/karoloslykos/roborocksdk/cmd/roborocktui@latest
 go install github.com/karoloslykos/roborocksdk/cmd/roborockmcp@latest
 ```
 
-This needs Go 1.26 or later. In a clone of this repository, use
+Or download prebuilt binaries for Linux, macOS and Windows from the
+[releases](https://github.com/karoloslykos/roborocksdk/releases). Building
+requires Go 1.26 or later. In a clone of this repository, use
 `go run ./cmd/roborockctl` instead.
 
 ## Quick start
@@ -93,7 +109,8 @@ The library is the module at the root, and each tool has its own under `cmd`.
 gofmt -l . && go vet ./... && go test -race ./... && golangci-lint run ./...
 ```
 
-The tests use a fake vacuum, in `internal/fakevacuum`.
+The tests use a fake vacuum, in `internal/fakevacuum`. See
+[Contributing](https://karoloslykos.github.io/roborocksdk/contributing/) for the layout and how to release.
 
 ## Credits
 

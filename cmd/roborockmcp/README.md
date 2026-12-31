@@ -10,6 +10,8 @@ AI assistants can see and control them. Built on
 go install github.com/karoloslykos/roborocksdk/cmd/roborockmcp@latest
 ```
 
+Or with Homebrew: `brew install --cask karoloslykos/tap/roborockmcp`.
+
 ## Quick start
 
 ```sh
@@ -19,4 +21,4 @@ claude mcp add roborock --scope user -- roborockmcp
 
 Then ask: "vacuum the kitchen twice, quietly".
 
-Full documentation: [website/roborockmcp.md](../../website/roborockmcp.md)
+Full documentation: [karoloslykos.github.io/roborocksdk/roborockmcp](https://karoloslykos.github.io/roborocksdk/roborockmcp/)

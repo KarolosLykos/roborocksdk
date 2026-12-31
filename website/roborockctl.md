@@ -3,7 +3,7 @@
 `roborockctl` controls Roborock vacuums from the command line.
 
 ```sh
-go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest
+go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest   # or: brew install --cask karoloslykos/tap/roborockctl
 ```
 
 ## Logging in

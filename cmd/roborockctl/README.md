@@ -9,6 +9,8 @@ Controls Roborock vacuums from the command line. Built on
 go install github.com/karoloslykos/roborocksdk/cmd/roborockctl@latest
 ```
 
+Or with Homebrew: `brew install --cask karoloslykos/tap/roborockctl`.
+
 ## Quick start
 
 ```sh
@@ -21,4 +23,4 @@ roborockctl dock
 `roborockctl --help` lists all commands. Add `-o json` for output to use in
 scripts.
 
-Full documentation: [website/roborockctl.md](../../website/roborockctl.md)
+Full documentation: [karoloslykos.github.io/roborocksdk/roborockctl](https://karoloslykos.github.io/roborocksdk/roborockctl/)

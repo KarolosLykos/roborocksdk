@@ -3,7 +3,7 @@
 `roborocktui` shows and controls a vacuum in the terminal.
 
 ```sh
-go install github.com/karoloslykos/roborocksdk/cmd/roborocktui@latest
+go install github.com/karoloslykos/roborocksdk/cmd/roborocktui@latest   # or: brew install --cask karoloslykos/tap/roborocktui
 roborocktui
 ```
 
