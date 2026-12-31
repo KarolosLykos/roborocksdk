@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"errors"
@@ -8,23 +8,23 @@ import (
 var (
 	// ErrUnauthorized means the account's credentials are no longer accepted
 	// and the user has to log in again.
-	ErrUnauthorized = errors.New("roborock: not authorized")
+	ErrUnauthorized = errors.New("roborocksdk: not authorized")
 	// ErrInvalidCode means the emailed login code was wrong or has expired.
-	ErrInvalidCode = errors.New("roborock: invalid login code")
+	ErrInvalidCode = errors.New("roborocksdk: invalid login code")
 	// ErrAccountNotFound means no Roborock account uses the email address.
 	// Mi Home accounts are not Roborock accounts.
-	ErrAccountNotFound = errors.New("roborock: account not found")
+	ErrAccountNotFound = errors.New("roborocksdk: account not found")
 	// ErrRateLimited means too many login codes were requested.
-	ErrRateLimited = errors.New("roborock: too many requests")
+	ErrRateLimited = errors.New("roborocksdk: too many requests")
 	// ErrAgreementRequired means the user agreement has to be accepted in the
 	// Roborock app first.
-	ErrAgreementRequired = errors.New("roborock: user agreement not accepted")
+	ErrAgreementRequired = errors.New("roborocksdk: user agreement not accepted")
 	// ErrUnsupportedDevice means the device does not use protocol version 1.0.
-	ErrUnsupportedDevice = errors.New("roborock: unsupported device")
+	ErrUnsupportedDevice = errors.New("roborocksdk: unsupported device")
 	// ErrUnsupportedMethod means the vacuum does not know the method called.
-	ErrUnsupportedMethod = errors.New("roborock: method not supported by the vacuum")
+	ErrUnsupportedMethod = errors.New("roborocksdk: method not supported by the vacuum")
 	// ErrClosed means the Device was closed.
-	ErrClosed = errors.New("roborock: device is closed")
+	ErrClosed = errors.New("roborocksdk: device is closed")
 )
 
 // APIError is an error reported by Roborock's cloud. Use [errors.Is] with the
@@ -37,7 +37,7 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string {
-	return fmt.Sprintf("roborock: %s: %s (HTTP status %d, code %d)", e.Path, e.Message, e.StatusCode, e.Code)
+	return fmt.Sprintf("roborocksdk: %s: %s (HTTP status %d, code %d)", e.Path, e.Message, e.StatusCode, e.Code)
 }
 
 // Is reports whether e corresponds to one of this package's sentinel errors.
@@ -65,5 +65,5 @@ type DeviceError struct {
 }
 
 func (e *DeviceError) Error() string {
-	return fmt.Sprintf("roborock: %s: vacuum returned error %d: %s", e.Method, e.Code, e.Message)
+	return fmt.Sprintf("roborocksdk: %s: vacuum returned error %d: %s", e.Method, e.Code, e.Message)
 }

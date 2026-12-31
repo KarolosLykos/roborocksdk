@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"crypto/md5"

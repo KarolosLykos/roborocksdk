@@ -1,4 +1,4 @@
-// Command roborock shows the status and map of Roborock vacuums.
+// Command roborockctl shows the status and map of Roborock vacuums.
 package main
 
 import (
@@ -17,11 +17,11 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/karoloslykos/roborock"
-	"github.com/karoloslykos/roborock/floormap"
+	"github.com/karoloslykos/roborocksdk"
+	"github.com/karoloslykos/roborocksdk/floormap"
 )
 
-const usage = `Usage: roborock [flags] <command>
+const usage = `Usage: roborockctl [flags] <command>
 
 Commands:
   login       log in with a code sent by email
@@ -38,8 +38,8 @@ func main() {
 	defer stop()
 	if err := run(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
-		if errors.Is(err, roborock.ErrUnauthorized) {
-			fmt.Fprintln(os.Stderr, "Run 'roborock login' to log in again.")
+		if errors.Is(err, roborocksdk.ErrUnauthorized) {
+			fmt.Fprintln(os.Stderr, "Run 'roborockctl login' to log in again.")
 		}
 		os.Exit(1)
 	}
@@ -110,7 +110,7 @@ func (a *app) login(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	client := roborock.NewClient()
+	client := roborocksdk.NewClient()
 	challenge, err := client.RequestCode(ctx, email)
 	if err != nil {
 		return err
@@ -143,9 +143,9 @@ func prompt(stdin *bufio.Scanner, text string) (string, error) {
 }
 
 // home returns the stored home, fetching it if needed.
-func (a *app) home(ctx context.Context) (*roborock.Home, error) {
+func (a *app) home(ctx context.Context) (*roborocksdk.Home, error) {
 	if a.state.Home == nil || a.refresh {
-		home, err := roborock.NewClient().Home(ctx, a.state.Account)
+		home, err := roborocksdk.NewClient().Home(ctx, a.state.Account)
 		if err != nil {
 			return nil, err
 		}
@@ -177,7 +177,7 @@ func (a *app) devices(ctx context.Context) error {
 func discover(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	found, err := roborock.Discover(ctx)
+	found, err := roborocksdk.Discover(ctx)
 	if err != nil {
 		return err
 	}
@@ -191,12 +191,12 @@ func discover(ctx context.Context) error {
 }
 
 // open returns the selected device.
-func (a *app) open(ctx context.Context) (*roborock.Device, error) {
+func (a *app) open(ctx context.Context) (*roborocksdk.Device, error) {
 	home, err := a.home(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var matches []roborock.DeviceInfo
+	var matches []roborocksdk.DeviceInfo
 	for _, d := range home.Devices {
 		if a.device == d.ID || strings.EqualFold(a.device, d.Name) || a.device == "" && d.Supported() {
 			matches = append(matches, d)
@@ -204,7 +204,7 @@ func (a *app) open(ctx context.Context) (*roborock.Device, error) {
 	}
 	switch len(matches) {
 	case 0:
-		return nil, errors.New("no such vacuum; see 'roborock devices'")
+		return nil, errors.New("no such vacuum; see 'roborockctl devices'")
 	case 1:
 	default:
 		return nil, errors.New("there are several vacuums; choose one with -device")
@@ -214,8 +214,8 @@ func (a *app) open(ctx context.Context) (*roborock.Device, error) {
 	if address == "" {
 		address = a.state.Addresses[matches[0].ID]
 	}
-	return roborock.NewDevice(a.state.Account, matches[0],
-		roborock.WithAddress(address), roborock.WithRooms(home.Rooms), roborock.WithLogger(a.logger))
+	return roborocksdk.NewDevice(a.state.Account, matches[0],
+		roborocksdk.WithAddress(address), roborocksdk.WithRooms(home.Rooms), roborocksdk.WithLogger(a.logger))
 }
 
 func (a *app) status(ctx context.Context) error {
@@ -290,15 +290,15 @@ func (a *app) saveMap(ctx context.Context, path string) error {
 
 // state is what is kept between runs. It contains secrets.
 type state struct {
-	Account   *roborock.Account `json:"account"`
-	Home      *roborock.Home    `json:"home,omitempty"`
-	Addresses map[string]string `json:"addresses,omitempty"` // by device ID
+	Account   *roborocksdk.Account `json:"account"`
+	Home      *roborocksdk.Home    `json:"home,omitempty"`
+	Addresses map[string]string    `json:"addresses,omitempty"` // by device ID
 }
 
 func (s *state) load(path string) error {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return errors.New("not logged in; run 'roborock login'")
+		return errors.New("not logged in; run 'roborockctl login'")
 	}
 	if err != nil {
 		return err
@@ -307,7 +307,7 @@ func (s *state) load(path string) error {
 		return fmt.Errorf("read %s: %w", path, err)
 	}
 	if s.Account == nil {
-		return errors.New("not logged in; run 'roborock login'")
+		return errors.New("not logged in; run 'roborockctl login'")
 	}
 	return nil
 }

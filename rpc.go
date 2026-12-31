@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"encoding/json"
@@ -90,7 +90,7 @@ func (r response) value(method string) (json.RawMessage, error) {
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedMethod, method)
 	}
 	if len(r.Result) == 0 {
-		return nil, fmt.Errorf("roborock: %s: response has no result", method)
+		return nil, fmt.Errorf("roborocksdk: %s: response has no result", method)
 	}
 	return r.Result, nil
 }

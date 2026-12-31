@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"bytes"
@@ -17,8 +17,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/karoloslykos/roborock/internal/mqtt"
-	"github.com/karoloslykos/roborock/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/mqtt"
+	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
 
 // maxMapSize limits how far a map may decompress. Real ones are below 1 MiB.
@@ -38,7 +38,7 @@ type cloudConn struct {
 func dialCloud(ctx context.Context, account *Account, info DeviceInfo, logger *slog.Logger) (*cloudConn, error) {
 	broker, err := url.Parse(account.RRIOT.Endpoints.MQTT)
 	if err != nil || broker.Port() == "" {
-		return nil, errors.New("roborock: account has no valid MQTT endpoint")
+		return nil, errors.New("roborocksdk: account has no valid MQTT endpoint")
 	}
 	var tlsConfig *tls.Config
 	switch broker.Scheme {
@@ -46,7 +46,7 @@ func dialCloud(ctx context.Context, account *Account, info DeviceInfo, logger *s
 		tlsConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	case "tcp":
 	default:
-		return nil, fmt.Errorf("roborock: unsupported MQTT scheme %q", broker.Scheme)
+		return nil, fmt.Errorf("roborocksdk: unsupported MQTT scheme %q", broker.Scheme)
 	}
 
 	c := &cloudConn{
@@ -78,7 +78,7 @@ func dialCloud(ctx context.Context, account *Account, info DeviceInfo, logger *s
 		return nil, fmt.Errorf("%w: %w", ErrUnauthorized, err)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("roborock: connect to cloud: %w", err)
+		return nil, fmt.Errorf("roborocksdk: connect to cloud: %w", err)
 	}
 	return c, nil
 }
@@ -92,7 +92,7 @@ func (c *cloudConn) call(ctx context.Context, method string, params any, isMap b
 	defer c.abandon(call)
 	payload, err := encodeRequest(call.id, method, params, sec)
 	if err != nil {
-		return nil, fmt.Errorf("roborock: %s: %w", method, err)
+		return nil, fmt.Errorf("roborocksdk: %s: %w", method, err)
 	}
 	frame, err := c.codec.Encode(wire.Message{
 		Version:   wire.V1,
@@ -103,10 +103,10 @@ func (c *cloudConn) call(ctx context.Context, method string, params any, isMap b
 		Payload:   payload,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("roborock: %s: %w", method, err)
+		return nil, fmt.Errorf("roborocksdk: %s: %w", method, err)
 	}
 	if err := c.client.Publish(c.topic, frame); err != nil {
-		return nil, fmt.Errorf("roborock: %s: %w", method, err)
+		return nil, fmt.Errorf("roborocksdk: %s: %w", method, err)
 	}
 	return await(ctx, call, c.client)
 }
@@ -141,9 +141,9 @@ func await(ctx context.Context, call *call, conn connection) ([]byte, error) {
 	case r := <-call.result:
 		return r.data, r.err
 	case <-conn.Done():
-		return nil, fmt.Errorf("roborock: %s: connection lost: %w", call.method, conn.Err())
+		return nil, fmt.Errorf("roborocksdk: %s: connection lost: %w", call.method, conn.Err())
 	case <-ctx.Done():
-		return nil, fmt.Errorf("roborock: %s: no response from vacuum: %w", call.method, ctx.Err())
+		return nil, fmt.Errorf("roborocksdk: %s: no response from vacuum: %w", call.method, ctx.Err())
 	}
 }
 
@@ -215,7 +215,7 @@ func (d *mapDecoder) add(m wire.Message) (id int, data []byte, err error, ok boo
 	id = int(binary.LittleEndian.Uint16(whole[16:]))
 	data, err = d.open(whole[mapEnvelopeSize:])
 	if err != nil {
-		err = fmt.Errorf("roborock: decode map: %w", err)
+		err = fmt.Errorf("roborocksdk: decode map: %w", err)
 	}
 	return id, data, err, true
 }

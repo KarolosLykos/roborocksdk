@@ -1,4 +1,9 @@
-/roborock
+/roborockctl
+/roborocktui
+/roborockmcp
+/dist/
+/site/
+.cache/
 *.png
 *.rrmap
 coverage.out

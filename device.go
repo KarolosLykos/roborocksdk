@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/karoloslykos/roborock/floormap"
-	"github.com/karoloslykos/roborock/internal/lan"
+	"github.com/karoloslykos/roborocksdk/floormap"
+	"github.com/karoloslykos/roborocksdk/internal/lan"
 )
 
 const (
@@ -70,7 +70,7 @@ func NewDevice(account *Account, info DeviceInfo, opts ...DeviceOption) (*Device
 		return nil, fmt.Errorf("%w: %s uses protocol %q", ErrUnsupportedDevice, info, info.Protocol)
 	}
 	if info.ID == "" || info.LocalKey == "" {
-		return nil, errors.New("roborock: device has no ID or local key")
+		return nil, errors.New("roborocksdk: device has no ID or local key")
 	}
 	d := &Device{
 		account: *account,
@@ -123,7 +123,7 @@ func (d *Device) Map(ctx context.Context) (*floormap.Map, error) {
 	}
 	m, err := floormap.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("roborock: %w", err)
+		return nil, fmt.Errorf("roborocksdk: %w", err)
 	}
 	if err := d.nameRooms(ctx, m); err != nil {
 		d.logger.Warn("cannot name the rooms of the map", "error", err)
@@ -171,7 +171,7 @@ func (d *Device) nameRooms(ctx context.Context, m *floormap.Map) error {
 func decodeRoomMapping(data []byte) (map[int]string, error) {
 	var entries []json.RawMessage
 	if err := json.Unmarshal(data, &entries); err != nil {
-		return nil, fmt.Errorf("roborock: decode room mapping: %w", err)
+		return nil, fmt.Errorf("roborocksdk: decode room mapping: %w", err)
 	}
 	if len(entries) > 0 && entries[0][0] != '[' {
 		entries = []json.RawMessage{data}
@@ -180,7 +180,7 @@ func decodeRoomMapping(data []byte) (map[int]string, error) {
 	for _, entry := range entries {
 		var fields []flexStr
 		if err := json.Unmarshal(entry, &fields); err != nil {
-			return nil, fmt.Errorf("roborock: decode room mapping: %w", err)
+			return nil, fmt.Errorf("roborocksdk: decode room mapping: %w", err)
 		}
 		if len(fields) < 2 {
 			continue
@@ -294,13 +294,13 @@ func (d *Device) findAddress(ctx context.Context) (string, error) {
 		return addr.String(), nil
 	}
 	if ctx.Err() != nil {
-		return "", fmt.Errorf("roborock: find vacuum: %w", ctx.Err())
+		return "", fmt.Errorf("roborocksdk: find vacuum: %w", ctx.Err())
 	}
 	d.logger.Info("vacuum not discovered on the LAN, asking the cloud", "error", discoverErr)
 
 	address, err := d.addressFromCloud(ctx)
 	if err != nil {
-		return "", fmt.Errorf("roborock: find vacuum: %w", errors.Join(discoverErr, err))
+		return "", fmt.Errorf("roborocksdk: find vacuum: %w", errors.Join(discoverErr, err))
 	}
 	return address, nil
 }
@@ -338,7 +338,7 @@ func dialLocal(ctx context.Context, address, localKey string) (*localConn, error
 	c := &localConn{calls: newCalls()}
 	conn, err := lan.Dial(ctx, address, localKey, c.handleResponse)
 	if err != nil {
-		return nil, fmt.Errorf("roborock: connect to vacuum: %w", err)
+		return nil, fmt.Errorf("roborocksdk: connect to vacuum: %w", err)
 	}
 	c.conn = conn
 	return c, nil
@@ -349,10 +349,10 @@ func (c *localConn) call(ctx context.Context, method string, params any) ([]byte
 	defer c.abandon(call)
 	payload, err := encodeRequest(call.id, method, params, nil)
 	if err != nil {
-		return nil, fmt.Errorf("roborock: %s: %w", method, err)
+		return nil, fmt.Errorf("roborocksdk: %s: %w", method, err)
 	}
 	if err := c.conn.Send(payload); err != nil {
-		return nil, fmt.Errorf("roborock: %s: %w", method, err)
+		return nil, fmt.Errorf("roborocksdk: %s: %w", method, err)
 	}
 	return await(ctx, call, c.conn)
 }

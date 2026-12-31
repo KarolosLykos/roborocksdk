@@ -1,9 +1,9 @@
-// Package roborock connects to Roborock robot vacuums.
+// Package roborocksdk connects to Roborock robot vacuums.
 //
 // Logging in requires Roborock's cloud, which issues the key each vacuum
 // encrypts its traffic with. [Client] handles that part:
 //
-//	client := roborock.NewClient()
+//	client := roborocksdk.NewClient()
 //	challenge, err := client.RequestCode(ctx, "you@example.com")
 //	// ... the user reads the code Roborock emailed them ...
 //	account, err := client.Login(ctx, challenge, code)
@@ -14,7 +14,7 @@
 //
 // A [Device] then talks to a vacuum directly over the LAN:
 //
-//	device, err := roborock.NewDevice(account, home.Devices[0], roborock.WithRooms(home.Rooms))
+//	device, err := roborocksdk.NewDevice(account, home.Devices[0], roborocksdk.WithRooms(home.Rooms))
 //	defer device.Close()
 //	status, err := device.Status(ctx)
 //	m, err := device.Map(ctx)
@@ -25,4 +25,4 @@
 //
 // Only vacuums using protocol version 1.0 are supported. That is most of them,
 // but not the B01 models (such as the Q7 and Q10 series), washers or wet-dry vacuums.
-package roborock
+package roborocksdk

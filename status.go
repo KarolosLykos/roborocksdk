@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"encoding/json"
@@ -40,7 +40,7 @@ func decodeStatus(result json.RawMessage) (*Status, error) {
 	var list []json.RawMessage
 	if json.Unmarshal(result, &list) == nil {
 		if len(list) == 0 {
-			return nil, fmt.Errorf("roborock: vacuum returned no status")
+			return nil, fmt.Errorf("roborocksdk: vacuum returned no status")
 		}
 		raw = list[0]
 	}
@@ -58,10 +58,10 @@ func decodeStatus(result json.RawMessage) (*Status, error) {
 		MapStatus  *int      `json:"map_status"`
 	}
 	if err := json.Unmarshal(raw, &s); err != nil {
-		return nil, fmt.Errorf("roborock: decode status: %w", err)
+		return nil, fmt.Errorf("roborocksdk: decode status: %w", err)
 	}
 	if s.State == nil {
-		return nil, fmt.Errorf("roborock: unexpected status: %.100s", raw)
+		return nil, fmt.Errorf("roborocksdk: unexpected status: %.100s", raw)
 	}
 	status := &Status{
 		State: *s.State, Battery: s.Battery, Error: s.Error,

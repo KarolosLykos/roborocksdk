@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/karoloslykos/roborock/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
 
 const (
@@ -69,7 +69,7 @@ func discoverDevice(ctx context.Context, id string) (netip.Addr, error) {
 func listen(ctx context.Context, fn func(Discovered) bool) error {
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: discoveryPort})
 	if err != nil {
-		return fmt.Errorf("roborock: discover: %w", err)
+		return fmt.Errorf("roborocksdk: discover: %w", err)
 	}
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Unix(1, 0)) })
@@ -85,7 +85,7 @@ func listen(ctx context.Context, fn func(Discovered) bool) error {
 			return ctx.Err()
 		}
 		if err != nil {
-			return fmt.Errorf("roborock: discover: %w", err)
+			return fmt.Errorf("roborocksdk: discover: %w", err)
 		}
 		b, err := wire.DecodeBroadcast(buf[:n])
 		if err != nil {

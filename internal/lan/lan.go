@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/karoloslykos/roborock/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
 
 const (

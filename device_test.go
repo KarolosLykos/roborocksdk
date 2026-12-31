@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"bufio"
@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/karoloslykos/roborock/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
 
 const testLocalKey = "0123456789abcdef"
@@ -424,7 +424,7 @@ func TestDecodeRoomMapping(t *testing.T) {
 
 func TestDecodeStatusRejectsGarbage(t *testing.T) {
 	for _, data := range []string{`[]`, `[{}]`, `["ok"]`, `"ok"`, `null`} {
-		if s, err := decodeStatus([]byte(data)); err == nil || !strings.HasPrefix(err.Error(), "roborock: ") {
+		if s, err := decodeStatus([]byte(data)); err == nil || !strings.HasPrefix(err.Error(), "roborocksdk: ") {
 			t.Errorf("%s = %+v, %v", data, s, err)
 		}
 	}

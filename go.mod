@@ -1,3 +1,3 @@
-module github.com/karoloslykos/roborock
+module github.com/karoloslykos/roborocksdk
 
 go 1.26

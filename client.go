@@ -1,4 +1,4 @@
-package roborock
+package roborocksdk
 
 import (
 	"context"
@@ -188,7 +188,7 @@ func (c *Client) Login(ctx context.Context, challenge *Challenge, code string) (
 		return nil, err
 	}
 	if credentials.Token == "" || credentials.RRIOT.User == "" {
-		return nil, errors.New("roborock: login response has no credentials")
+		return nil, errors.New("roborocksdk: login response has no credentials")
 	}
 	return &Account{
 		Email: challenge.Email, BaseURL: challenge.BaseURL, ClientID: challenge.ClientID,
@@ -300,7 +300,7 @@ func (c *Client) do(req *http.Request, path string, out any) (status int, err er
 		if resp.StatusCode != http.StatusOK {
 			return 0, &APIError{Path: path, StatusCode: resp.StatusCode, Message: http.StatusText(resp.StatusCode)}
 		}
-		return 0, fmt.Errorf("roborock: %s: decode response: %w", path, err)
+		return 0, fmt.Errorf("roborocksdk: %s: decode response: %w", path, err)
 	}
 	return resp.StatusCode, nil
 }
@@ -311,7 +311,7 @@ func requestError(path string, err error) error {
 	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		err = urlErr.Err
 	}
-	return fmt.Errorf("roborock: %s: %w", path, err)
+	return fmt.Errorf("roborocksdk: %s: %w", path, err)
 }
 
 func decodeData(path string, data json.RawMessage, out any) error {
@@ -319,10 +319,10 @@ func decodeData(path string, data json.RawMessage, out any) error {
 		return nil
 	}
 	if len(data) == 0 {
-		return fmt.Errorf("roborock: %s: response has no data", path)
+		return fmt.Errorf("roborocksdk: %s: response has no data", path)
 	}
 	if err := json.Unmarshal(data, out); err != nil {
-		return fmt.Errorf("roborock: %s: decode response: %w", path, err)
+		return fmt.Errorf("roborocksdk: %s: decode response: %w", path, err)
 	}
 	return nil
 }
