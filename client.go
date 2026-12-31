@@ -214,7 +214,7 @@ func (c *Client) Home(ctx context.Context, account *Account) (*Home, error) {
 	}
 
 	var data homeData
-	if err := c.signedGet(ctx, account, fmt.Sprintf("/v3/user/homes/%d", detail.ID), &data); err != nil {
+	if err := c.signed(ctx, account, http.MethodGet, fmt.Sprintf("/v3/user/homes/%d", detail.ID), &data); err != nil {
 		return nil, err
 	}
 	return data.home(), nil
@@ -262,9 +262,9 @@ func (c *Client) iot(ctx context.Context, r iotRequest, out any) error {
 	return decodeData(r.path, response.Data, out)
 }
 
-// signedGet calls the device API, which authenticates requests by signature.
-func (c *Client) signedGet(ctx context.Context, account *Account, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(account.RRIOT.Endpoints.API, "/")+path, nil)
+// signed calls the device API, which authenticates requests by signature.
+func (c *Client) signed(ctx context.Context, account *Account, method, path string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimSuffix(account.RRIOT.Endpoints.API, "/")+path, nil)
 	if err != nil {
 		return requestError(path, err)
 	}
