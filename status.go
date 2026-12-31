@@ -34,7 +34,8 @@ type Status struct {
 	// WaterFlow and MopRoute are 0 on models without them.
 	WaterFlow WaterFlow
 	MopRoute  MopRoute
-	// DoNotDisturb reports whether do-not-disturb hours are enabled.
+	// DoNotDisturb reports whether the vacuum is keeping quiet now. See
+	// [Device.DoNotDisturb] for the hours in which it does.
 	DoNotDisturb bool
 	// MapID is the saved map in use, or nil if there is none.
 	MapID *int

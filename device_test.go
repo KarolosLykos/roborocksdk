@@ -282,7 +282,7 @@ func (b *fakeBroker) serve(conn net.Conn) {
 			case "get_room_mapping":
 				respond(`"result":[[16,"1001",12],[17,"1002",6]]`)
 			case "get_map_v1", "get_clean_record_map":
-				if request.Method == "get_clean_record_map" && string(request.Params) != "[1700000000]" {
+				if request.Method == "get_clean_record_map" && string(request.Params) != `{"start_time":1700000000}` {
 					b.t.Errorf("broker: record %s", request.Params)
 				}
 				respond(`"result":["ok"]`)

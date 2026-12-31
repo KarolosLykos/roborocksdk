@@ -146,5 +146,5 @@ func decodeCleanRecord(result json.RawMessage) (*CleanRecord, error) {
 // CleanRecordMap returns the map of a past cleaning. Like [Device.Map], it uses
 // Roborock's cloud.
 func (d *Device) CleanRecordMap(ctx context.Context, id int64) (*floormap.Map, error) {
-	return d.fetchMap(ctx, "get_clean_record_map", []int64{id})
+	return d.fetchMap(ctx, "get_clean_record_map", map[string]int64{"start_time": id})
 }
