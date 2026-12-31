@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - /
+      - /cmd/roborockctl
+      - /cmd/roborocktui
+      - /cmd/roborockmcp
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: github.com/karoloslykos/roborocksdk
+    groups:
+      go-dependencies:
+        patterns: ["*"]
+      go-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
