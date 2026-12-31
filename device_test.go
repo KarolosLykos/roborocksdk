@@ -9,52 +9,19 @@ import (
 	"crypto/cipher"
 	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/karoloslykos/roborocksdk/floormap"
+	"github.com/karoloslykos/roborocksdk/internal/fakevacuum"
 	"github.com/karoloslykos/roborocksdk/internal/wire"
 )
-
-const testLocalKey = "0123456789abcdef"
-
-const testStatus = `[{"msg_ver":2,"state":5,"battery":87,"clean_time":750,"clean_area":12345000,"error_code":0,
-	"in_cleaning":1,"fan_power":102,"dnd_enabled":1,"map_status":3,"water_box_mode":203}]`
-
-type testRequest struct {
-	ID       int             `json:"id"`
-	Method   string          `json:"method"`
-	Params   json.RawMessage `json:"params"`
-	Security security        `json:"security"`
-}
-
-func decodeTestRequest(t *testing.T, payload []byte) testRequest {
-	t.Helper()
-	var message struct {
-		DPS map[string]string `json:"dps"`
-	}
-	var request testRequest
-	if err := json.Unmarshal(payload, &message); err != nil {
-		t.Errorf("decode request: %v", err)
-	} else if err := json.Unmarshal([]byte(message.DPS["101"]), &request); err != nil {
-		t.Errorf("decode request: %v", err)
-	}
-	return request
-}
-
-func encodeTestResponse(id int, body string) []byte {
-	inner := `{"id":` + strconv.Itoa(id) + `,` + body + `}`
-	data, _ := json.Marshal(map[string]any{"dps": map[string]string{"102": inner}, "t": 1})
-	return data
-}
 
 func listen4(t *testing.T) net.Listener {
 	t.Helper()
@@ -64,136 +31,6 @@ func listen4(t *testing.T) net.Listener {
 	}
 	t.Cleanup(func() { listener.Close() })
 	return listener
-}
-
-// fakeVacuum accepts connections using one protocol version, and hangs up on
-// clients that try the other.
-type fakeVacuum struct {
-	t        *testing.T
-	version  wire.Version
-	listener net.Listener
-	mu       sync.Mutex
-	conns    []net.Conn
-	replies  map[string][]string // results by method; the last one is repeated
-	requests []string            // the calls received, as "method params"
-}
-
-func newFakeVacuum(t *testing.T, version wire.Version) *fakeVacuum {
-	v := &fakeVacuum{t: t, version: version, listener: listen4(t)}
-	go func() {
-		for {
-			conn, err := v.listener.Accept()
-			if err != nil {
-				return
-			}
-			v.mu.Lock()
-			v.conns = append(v.conns, conn)
-			v.mu.Unlock()
-			go v.serve(conn)
-		}
-	}()
-	t.Cleanup(v.dropConnections)
-	return v
-}
-
-func (v *fakeVacuum) dropConnections() {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	for _, conn := range v.conns {
-		conn.Close()
-	}
-	v.conns = nil
-}
-
-// reply records a request and returns the body of its response.
-func (v *fakeVacuum) reply(request testRequest) string {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	v.requests = append(v.requests, request.Method+" "+string(request.Params))
-	if replies := v.replies[request.Method]; len(replies) > 0 {
-		if len(replies) > 1 {
-			v.replies[request.Method] = replies[1:]
-		}
-		if strings.HasPrefix(replies[0], `"error":`) {
-			return replies[0]
-		}
-		return `"result":` + replies[0]
-	}
-	return map[string]string{
-		"get_status": `"result":` + testStatus,
-		"app_start":  `"result":["ok"]`,
-		"fail":       `"error":{"code":-10007,"message":"invalid status"}`,
-	}[request.Method]
-}
-
-// setReplies makes the vacuum answer calls to method, successively, with results.
-func (v *fakeVacuum) setReplies(method string, results ...string) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	if v.replies == nil {
-		v.replies = make(map[string][]string)
-	}
-	v.replies[method] = results
-}
-
-// takeRequests returns the calls received since the last time.
-func (v *fakeVacuum) takeRequests() []string {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	requests := v.requests
-	v.requests = nil
-	return requests
-}
-
-func (v *fakeVacuum) serve(conn net.Conn) {
-	defer conn.Close()
-	codec := wire.Codec{LocalKey: testLocalKey}
-	var lastSeq uint32
-	for {
-		var size [4]byte
-		if _, err := io.ReadFull(conn, size[:]); err != nil {
-			return
-		}
-		frame := make([]byte, binary.BigEndian.Uint32(size[:]))
-		if _, err := io.ReadFull(conn, frame); err != nil {
-			return
-		}
-		m, _, err := codec.Decode(frame)
-		if err != nil {
-			v.t.Errorf("vacuum: %v", err)
-			return
-		}
-		if m.Version != v.version {
-			return
-		}
-		if m.Seq <= lastSeq {
-			v.t.Errorf("vacuum: sequence number went from %d to %d", lastSeq, m.Seq)
-		}
-		lastSeq = m.Seq
-
-		reply := wire.Message{Version: v.version, Seq: m.Seq, Random: 777, Timestamp: 1753606905}
-		switch m.Protocol {
-		case wire.HelloRequest:
-			reply.Protocol = wire.HelloResponse
-			frame, _ = codec.Encode(reply)
-			codec.ConnectNonce, codec.AckNonce = m.Random, reply.Random
-		case wire.GeneralRequest:
-			request := decodeTestRequest(v.t, m.Payload)
-			body := v.reply(request)
-			if request.Method == "ignore" {
-				continue
-			}
-			if body == "" {
-				body = `"result":"unknown_method"`
-			}
-			reply.Protocol = wire.GeneralResponse
-			reply.Payload = encodeTestResponse(request.ID, body)
-			frame, _ = codec.Encode(reply)
-		default:
-			continue
-		}
-		conn.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(frame))), frame...))
-	}
 }
 
 // fakeBroker is an MQTT broker with a vacuum behind it.
@@ -223,7 +60,7 @@ func newFakeBroker(t *testing.T) *fakeBroker {
 func (b *fakeBroker) serve(conn net.Conn) {
 	defer conn.Close()
 	r := bufio.NewReader(conn)
-	codec := wire.Codec{LocalKey: testLocalKey}
+	codec := wire.Codec{LocalKey: fakevacuum.LocalKey}
 	rriot := testRRIOT
 	suffix := rriot.User + "/" + rriot.mqttUsername() + "/d1"
 	send := func(m wire.Message) {
@@ -272,9 +109,13 @@ func (b *fakeBroker) serve(conn net.Conn) {
 				b.t.Errorf("broker: message %+v, %v", m, err)
 				continue
 			}
-			request := decodeTestRequest(b.t, m.Payload)
+			request, err := fakevacuum.DecodeRequest(m.Payload)
+			if err != nil {
+				b.t.Errorf("broker: decode request: %v", err)
+				continue
+			}
 			respond := func(body string) {
-				send(wire.Message{Protocol: wire.RPCResponse, Seq: 1, Payload: encodeTestResponse(request.ID, body)})
+				send(wire.Message{Protocol: wire.RPCResponse, Seq: 1, Payload: fakevacuum.EncodeResponse(request.ID, body)})
 			}
 			switch request.Method {
 			case "get_network_info":
@@ -296,7 +137,7 @@ func (b *fakeBroker) serve(conn net.Conn) {
 	}
 }
 
-func (b *fakeBroker) sealMap(request testRequest) []byte {
+func (b *fakeBroker) sealMap(request fakevacuum.Request) []byte {
 	key, err := hex.DecodeString(request.Security.Nonce)
 	if err != nil || request.Security.Endpoint != testRRIOT.mapEndpoint() {
 		b.t.Errorf("broker: security = %+v", request.Security)
@@ -322,7 +163,7 @@ func (b *fakeBroker) sealMap(request testRequest) []byte {
 
 func newTestDevice(t *testing.T, account Account, opts ...DeviceOption) *Device {
 	t.Helper()
-	d, err := NewDevice(&account, DeviceInfo{ID: "d1", LocalKey: testLocalKey, Protocol: "1.0"}, opts...)
+	d, err := NewDevice(&account, DeviceInfo{ID: "d1", LocalKey: fakevacuum.LocalKey, Protocol: "1.0"}, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,8 +180,8 @@ func testContext(t *testing.T) context.Context {
 func TestStatus(t *testing.T) {
 	for _, version := range []wire.Version{wire.V1, wire.L01} {
 		t.Run(string(version), func(t *testing.T) {
-			vacuum := newFakeVacuum(t, version)
-			d := newTestDevice(t, Account{}, WithAddress(vacuum.listener.Addr().String()))
+			vacuum := fakevacuum.NewVersion(t, version)
+			d := newTestDevice(t, Account{}, WithAddress(vacuum.Address()))
 			s, err := d.Status(testContext(t))
 			if err != nil {
 				t.Fatal(err)
@@ -358,8 +199,10 @@ func TestStatus(t *testing.T) {
 
 func TestCall(t *testing.T) {
 	ctx := testContext(t)
-	vacuum := newFakeVacuum(t, wire.V1)
-	d := newTestDevice(t, Account{}, WithAddress(vacuum.listener.Addr().String()))
+	vacuum := fakevacuum.New(t)
+	vacuum.SetReplies("fail", `"error":{"code":-10007,"message":"invalid status"}`)
+	vacuum.SetReplies("ignore", "")
+	d := newTestDevice(t, Account{}, WithAddress(vacuum.Address()))
 
 	if result, err := d.Call(ctx, "app_start", nil); err != nil || string(result) != `["ok"]` {
 		t.Errorf("app_start = %s, %v", result, err)
@@ -391,13 +234,13 @@ func TestCall(t *testing.T) {
 
 func TestReconnect(t *testing.T) {
 	ctx := testContext(t)
-	vacuum := newFakeVacuum(t, wire.V1)
-	d := newTestDevice(t, Account{}, WithAddress(vacuum.listener.Addr().String()))
+	vacuum := fakevacuum.New(t)
+	d := newTestDevice(t, Account{}, WithAddress(vacuum.Address()))
 	if _, err := d.Status(ctx); err != nil {
 		t.Fatal(err)
 	}
 	conn := d.local.conn
-	vacuum.dropConnections()
+	vacuum.DropConnections()
 	<-conn.Done()
 	if _, err := d.Status(ctx); err != nil {
 		t.Errorf("after losing the connection: %v", err)

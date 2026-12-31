@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"github.com/karoloslykos/roborocksdk/floormap"
-	"github.com/karoloslykos/roborocksdk/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/fakevacuum"
 )
 
 // newVacuumAndDevice returns a fake vacuum and a Device connected to it.
-func newVacuumAndDevice(t *testing.T) (*fakeVacuum, *Device) {
+func newVacuumAndDevice(t *testing.T) (*fakevacuum.Vacuum, *Device) {
 	t.Helper()
-	v := newFakeVacuum(t, wire.V1)
-	return v, newTestDevice(t, Account{}, WithAddress(v.listener.Addr().String()))
+	v := fakevacuum.New(t)
+	return v, newTestDevice(t, Account{}, WithAddress(v.Address()))
 }
 
 // commandTest is a command and the request it must send.
@@ -32,11 +32,11 @@ func testCommands(t *testing.T, tests []commandTest) {
 	ctx := testContext(t)
 	for _, test := range tests {
 		method, _, _ := strings.Cut(test.want, " ")
-		v.setReplies(method, `["ok"]`)
+		v.SetReplies(method, `["ok"]`)
 		if err := test.run(ctx, d); err != nil {
 			t.Errorf("%s: %v", test.want, err)
 		}
-		if got := v.takeRequests(); !reflect.DeepEqual(got, []string{test.want}) {
+		if got := v.TakeRequests(); !reflect.DeepEqual(got, []string{test.want}) {
 			t.Errorf("sent %q, want %q", got, test.want)
 		}
 	}
@@ -87,7 +87,7 @@ func TestInvalidCommandsAreNotSent(t *testing.T) {
 			t.Errorf("%s: no error", name)
 		}
 	}
-	if requests := v.takeRequests(); len(requests) > 0 {
+	if requests := v.TakeRequests(); len(requests) > 0 {
 		t.Errorf("sent %q", requests)
 	}
 }
@@ -97,11 +97,11 @@ func TestResume(t *testing.T) {
 	for job, want := range map[string]string{
 		"1": "app_start []", "2": "resume_zoned_clean []", "3": "resume_segment_clean []", "0": "",
 	} {
-		v.setReplies("get_status", `[{"state":10,"in_cleaning":`+job+`}]`)
-		v.setReplies("resume_zoned_clean", `["ok"]`)
-		v.setReplies("resume_segment_clean", `["ok"]`)
+		v.SetReplies("get_status", `[{"state":10,"in_cleaning":`+job+`}]`)
+		v.SetReplies("resume_zoned_clean", `["ok"]`)
+		v.SetReplies("resume_segment_clean", `["ok"]`)
 		err := d.Resume(testContext(t))
-		requests := v.takeRequests()
+		requests := v.TakeRequests()
 		if want == "" {
 			if !errors.Is(err, ErrNothingToResume) || len(requests) != 1 {
 				t.Errorf("job %s: %q, %v", job, requests, err)
@@ -118,27 +118,27 @@ func TestDockWaitsUntilStopped(t *testing.T) {
 	v, d := newVacuumAndDevice(t)
 
 	const locked = `"error":{"code":-10003,"message":"action locked"}`
-	v.setReplies("app_charge", locked, locked, `["ok"]`)
-	if err := d.Dock(testContext(t)); err != nil || len(v.takeRequests()) != 3 {
+	v.SetReplies("app_charge", locked, locked, `["ok"]`)
+	if err := d.Dock(testContext(t)); err != nil || len(v.TakeRequests()) != 3 {
 		t.Errorf("err = %v", err)
 	}
-	v.setReplies("app_charge", locked)
-	if err := d.Dock(testContext(t)); err == nil || len(v.takeRequests()) != 5 {
+	v.SetReplies("app_charge", locked)
+	if err := d.Dock(testContext(t)); err == nil || len(v.TakeRequests()) != 5 {
 		t.Errorf("always locked: err = %v", err)
 	}
-	v.setReplies("app_charge", `"error":{"code":-1,"message":"other"}`)
-	if err := d.Dock(testContext(t)); err == nil || len(v.takeRequests()) != 1 {
+	v.SetReplies("app_charge", `"error":{"code":-1,"message":"other"}`)
+	if err := d.Dock(testContext(t)); err == nil || len(v.TakeRequests()) != 1 {
 		t.Errorf("other error: err = %v", err)
 	}
 }
 
 func TestRefusedCommand(t *testing.T) {
 	v, d := newVacuumAndDevice(t)
-	v.setReplies("app_stop", `["error"]`)
+	v.SetReplies("app_stop", `["error"]`)
 	if err := d.Stop(testContext(t)); err == nil || !strings.Contains(err.Error(), `answered "error"`) {
 		t.Errorf("err = %v", err)
 	}
-	v.setReplies("app_stop", `[0]`) // some firmware
+	v.SetReplies("app_stop", `[0]`) // some firmware
 	if err := d.Stop(testContext(t)); err != nil {
 		t.Errorf("err = %v", err)
 	}

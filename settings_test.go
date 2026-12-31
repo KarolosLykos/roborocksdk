@@ -39,7 +39,7 @@ func TestSettings(t *testing.T) {
 
 func TestTimeZone(t *testing.T) {
 	v, d := newVacuumAndDevice(t)
-	v.setReplies("get_timezone", `["Europe/Athens"]`)
+	v.SetReplies("get_timezone", `["Europe/Athens"]`)
 	if zone, err := d.TimeZone(testContext(t)); err != nil || zone != "Europe/Athens" {
 		t.Errorf("zone = %q, %v", zone, err)
 	}
@@ -57,7 +57,7 @@ func TestInvalidSettings(t *testing.T) {
 	if d.SetDoNotDisturb(ctx, Hours{Enabled: true, From: TimeOfDay{24, 0}}) == nil {
 		t.Error("invalid hour accepted")
 	}
-	if requests := v.takeRequests(); len(requests) > 0 {
+	if requests := v.TakeRequests(); len(requests) > 0 {
 		t.Errorf("sent %q", requests)
 	}
 }

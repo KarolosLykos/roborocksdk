@@ -15,13 +15,13 @@ func TestSchedules(t *testing.T) {
 			{"1700000000001", false, "0 8 * * *", []byte(`["start_clean",102]`)},
 		},
 	} {
-		v.setReplies("get_timer", reply)
+		v.SetReplies("get_timer", reply)
 		if got, err := d.Schedules(testContext(t)); err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("%s = %+v, %v", reply, got, err)
 		}
 	}
 	for _, reply := range []string{`"ok"`, `[["1"]]`, `[["1","on",[5]]]`, `[["1","on",5]]`} {
-		v.setReplies("get_timer", reply)
+		v.SetReplies("get_timer", reply)
 		if got, err := d.Schedules(testContext(t)); err == nil {
 			t.Errorf("%s = %+v", reply, got)
 		}

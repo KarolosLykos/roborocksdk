@@ -15,13 +15,13 @@ func TestHistory(t *testing.T) {
 		`[{"clean_time":174199,"clean_area":2775115000,"clean_count":78,"records":[10,20,30]}]`,
 		`[174199,2775115000,78,[30,10,20]]`,
 	} {
-		v.setReplies("get_clean_summary", reply)
+		v.SetReplies("get_clean_summary", reply)
 		if got, err := d.History(testContext(t)); err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("%s = %+v, %v", reply, got, err)
 		}
 	}
 	for _, reply := range []string{`"ok"`, `[1,2,3,"x"]`} {
-		v.setReplies("get_clean_summary", reply)
+		v.SetReplies("get_clean_summary", reply)
 		if got, err := d.History(testContext(t)); err == nil {
 			t.Errorf("%s = %+v", reply, got)
 		}
@@ -46,7 +46,7 @@ func TestCleanRecord(t *testing.T) {
 			Begin: time.Unix(1000, 0), End: time.Unix(2000, 0), Duration: 500 * time.Second, Area: 1, Completed: true,
 		},
 	} {
-		v.setReplies("get_clean_record", reply)
+		v.SetReplies("get_clean_record", reply)
 		got, err := d.CleanRecord(testContext(t), 1000)
 		if err != nil {
 			t.Errorf("%s: %v", reply, err)
@@ -59,12 +59,12 @@ func TestCleanRecord(t *testing.T) {
 		if *got != want {
 			t.Errorf("%s =\n%+v, want\n%+v", reply, *got, want)
 		}
-		if requests := v.takeRequests(); requests[0] != "get_clean_record [1000]" {
+		if requests := v.TakeRequests(); requests[0] != "get_clean_record [1000]" {
 			t.Errorf("sent %q", requests)
 		}
 	}
 	for _, reply := range []string{`[]`, `[[1,2]]`, `"ok"`, `[{}]`} {
-		v.setReplies("get_clean_record", reply)
+		v.SetReplies("get_clean_record", reply)
 		if got, err := d.CleanRecord(testContext(t), 1000); err == nil {
 			t.Errorf("%s = %+v", reply, got)
 		}

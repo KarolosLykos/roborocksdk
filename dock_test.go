@@ -22,11 +22,11 @@ func testGetters(t *testing.T, tests []getterTest) {
 	t.Helper()
 	v, d := newVacuumAndDevice(t)
 	for _, test := range tests {
-		v.setReplies(test.method, test.reply)
+		v.SetReplies(test.method, test.reply)
 		if got, err := test.get(testContext(t), d); err != nil || got != test.want {
 			t.Errorf("%s: %s = %+v, %v; want %+v", test.method, test.reply, got, err, test.want)
 		}
-		v.setReplies(test.method, `"garbage"`)
+		v.SetReplies(test.method, `"garbage"`)
 		if got, err := test.get(testContext(t), d); err == nil {
 			t.Errorf("%s: garbage = %+v", test.method, got)
 		}

@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/karoloslykos/roborocksdk/internal/wire"
+	"github.com/karoloslykos/roborocksdk/internal/fakevacuum"
 )
 
 func TestRooms(t *testing.T) {
-	v := newFakeVacuum(t, wire.V1)
-	d := newTestDevice(t, Account{}, WithAddress(v.listener.Addr().String()), WithRooms([]Room{{ID: 1001, Name: "Kitchen"}}))
-	v.setReplies("get_room_mapping", `[[16,"1002",8],[17,"1001",14]]`)
+	v := fakevacuum.New(t)
+	d := newTestDevice(t, Account{}, WithAddress(v.Address()), WithRooms([]Room{{ID: 1001, Name: "Kitchen"}}))
+	v.SetReplies("get_room_mapping", `[[16,"1002",8],[17,"1001",14]]`)
 	got, err := d.Rooms(testContext(t))
 	if want := []FloorRoom{{16, ""}, {17, "Kitchen"}}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("rooms = %+v, %v", got, err)
@@ -21,7 +21,7 @@ func TestRooms(t *testing.T) {
 
 func TestSavedMaps(t *testing.T) {
 	v, d := newVacuumAndDevice(t)
-	v.setReplies("get_multi_maps_list", `[{"max_multi_map":4,"map_info":[
+	v.SetReplies("get_multi_maps_list", `[{"max_multi_map":4,"map_info":[
 		{"mapFlag":0,"add_time":1797691111,"length":4,"name":"Home","bak_maps":[{"mapFlag":4}]},
 		{"mapFlag":1,"add_time":1797691112,"name":""}]}]`)
 	got, err := d.SavedMaps(testContext(t))

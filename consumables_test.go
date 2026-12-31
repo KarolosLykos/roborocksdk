@@ -8,7 +8,7 @@ import (
 
 func TestConsumables(t *testing.T) {
 	v, d := newVacuumAndDevice(t)
-	v.setReplies("get_consumable", `[{"main_brush_work_time":72081,"side_brush_work_time":800000,"filter_work_time":0,
+	v.SetReplies("get_consumable", `[{"main_brush_work_time":72081,"side_brush_work_time":800000,"filter_work_time":0,
 		"filter_element_work_time":0,"strainer_work_times":75}]`)
 	got, err := d.Consumables(testContext(t))
 	if err != nil {
