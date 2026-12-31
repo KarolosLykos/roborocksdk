@@ -11,12 +11,12 @@ linters:
         - (io.Closer).Close
         - (net.Listener).Close
         - (net.Conn).Close
-        - (net.PacketConn).Close
+        - (*net.conn).Close
         # These only fail on closed connections, as the next read or write then does.
         - (net.Conn).SetDeadline
         - (net.Conn).SetReadDeadline
         - (net.Conn).SetWriteDeadline
-        - (net.PacketConn).SetReadDeadline
+        - (*net.conn).SetReadDeadline
         - (net/http.ResponseWriter).Write
         - (*github.com/karoloslykos/roborocksdk.Device).Close
         - fmt.Fprint
