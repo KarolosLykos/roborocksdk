@@ -219,3 +219,18 @@ func MatchRooms(rooms []roborocksdk.FloorRoom, names []string) ([]int, error) {
 	}
 	return ids, nil
 }
+
+// FindRoutine returns the routine with the given name or ID.
+func FindRoutine(routines []roborocksdk.Routine, name string) (roborocksdk.Routine, error) {
+	var names []string
+	for _, r := range routines {
+		if strings.EqualFold(r.Name, strings.TrimSpace(name)) || fmt.Sprint(r.ID) == name {
+			return r, nil
+		}
+		names = append(names, r.Name)
+	}
+	if len(names) == 0 {
+		return roborocksdk.Routine{}, errors.New("there are no routines; make them in the Roborock app")
+	}
+	return roborocksdk.Routine{}, fmt.Errorf("no routine %q; there is: %s", name, strings.Join(names, ", "))
+}

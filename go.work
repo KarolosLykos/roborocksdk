@@ -1,0 +1,9 @@
+go 1.26.0
+
+use (
+	.
+	./cmd/roborockctl
+)
+
+// The tools require v0.0.0 until the library has a release.
+replace github.com/karoloslykos/roborocksdk v0.0.0 => ./
