@@ -1,0 +1,4 @@
+/roborock
+*.png
+*.rrmap
+coverage.out
