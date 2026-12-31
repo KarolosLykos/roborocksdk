@@ -3,6 +3,7 @@ go 1.26.0
 use (
 	.
 	./cmd/roborockctl
+	./cmd/roborocktui
 )
 
 // The tools require v0.0.0 until the library has a release.
