@@ -23,6 +23,8 @@ var (
 	ErrUnsupportedDevice = errors.New("roborocksdk: unsupported device")
 	// ErrUnsupportedMethod means the vacuum does not know the method called.
 	ErrUnsupportedMethod = errors.New("roborocksdk: method not supported by the vacuum")
+	// ErrNothingToResume means there is no unfinished cleaning.
+	ErrNothingToResume = errors.New("roborocksdk: no cleaning to resume")
 	// ErrClosed means the Device was closed.
 	ErrClosed = errors.New("roborocksdk: device is closed")
 )
@@ -65,5 +67,8 @@ type DeviceError struct {
 }
 
 func (e *DeviceError) Error() string {
+	if e.Code == 0 {
+		return fmt.Sprintf("roborocksdk: %s: vacuum answered %q", e.Method, e.Message)
+	}
 	return fmt.Sprintf("roborocksdk: %s: vacuum returned error %d: %s", e.Method, e.Code, e.Message)
 }

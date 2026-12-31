@@ -73,6 +73,8 @@ type fakeVacuum struct {
 	listener net.Listener
 	mu       sync.Mutex
 	conns    []net.Conn
+	replies  map[string][]string // results by method; the last one is repeated
+	requests []string            // the calls received, as "method params"
 }
 
 func newFakeVacuum(t *testing.T, version wire.Version) *fakeVacuum {
@@ -100,6 +102,46 @@ func (v *fakeVacuum) dropConnections() {
 		conn.Close()
 	}
 	v.conns = nil
+}
+
+// reply records a request and returns the body of its response.
+func (v *fakeVacuum) reply(request testRequest) string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.requests = append(v.requests, request.Method+" "+string(request.Params))
+	if replies := v.replies[request.Method]; len(replies) > 0 {
+		if len(replies) > 1 {
+			v.replies[request.Method] = replies[1:]
+		}
+		if strings.HasPrefix(replies[0], `"error":`) {
+			return replies[0]
+		}
+		return `"result":` + replies[0]
+	}
+	return map[string]string{
+		"get_status": `"result":` + testStatus,
+		"app_start":  `"result":["ok"]`,
+		"fail":       `"error":{"code":-10007,"message":"invalid status"}`,
+	}[request.Method]
+}
+
+// setReplies makes the vacuum answer calls to method, successively, with results.
+func (v *fakeVacuum) setReplies(method string, results ...string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.replies == nil {
+		v.replies = make(map[string][]string)
+	}
+	v.replies[method] = results
+}
+
+// takeRequests returns the calls received since the last time.
+func (v *fakeVacuum) takeRequests() []string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	requests := v.requests
+	v.requests = nil
+	return requests
 }
 
 func (v *fakeVacuum) serve(conn net.Conn) {
@@ -136,11 +178,7 @@ func (v *fakeVacuum) serve(conn net.Conn) {
 			codec.ConnectNonce, codec.AckNonce = m.Random, reply.Random
 		case wire.GeneralRequest:
 			request := decodeTestRequest(v.t, m.Payload)
-			body := map[string]string{
-				"get_status": `"result":` + testStatus,
-				"app_start":  `"result":["ok"]`,
-				"fail":       `"error":{"code":-10007,"message":"invalid status"}`,
-			}[request.Method]
+			body := v.reply(request)
 			if request.Method == "ignore" {
 				continue
 			}

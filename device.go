@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/karoloslykos/roborocksdk/floormap"
@@ -36,6 +37,8 @@ type Device struct {
 	local   *localConn
 	cloud   *cloudConn
 	closed  bool
+
+	moves atomic.Uint32 // numbers the movements by remote control
 }
 
 // DeviceOption configures a [Device].
@@ -98,8 +101,7 @@ func (d *Device) Status(ctx context.Context) (*Status, error) {
 }
 
 // Call invokes a method of the vacuum over the LAN and returns its result. It
-// gives access to commands this package has no method for, such as "app_start",
-// "app_pause" and "app_charge". Params may be nil.
+// gives access to commands this package has no method for. Params may be nil.
 //
 // Calls are not retried: after an error, the vacuum may or may not have
 // carried out the command. Without a deadline in ctx, waiting for the response

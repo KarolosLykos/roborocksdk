@@ -18,8 +18,18 @@ type Status struct {
 	CleanTime time.Duration
 	CleanArea float64
 	// Cleaning reports whether a cleaning is in progress, including when it is
-	// paused or interrupted for charging.
+	// paused or interrupted for charging. Job is what is being cleaned.
 	Cleaning bool
+	Job      Job
+	// Progress is how much of the cleaning is done in percent, or 0 if the
+	// vacuum doesn't tell.
+	Progress int
+	// Charging reports whether the vacuum is on its dock and charging or full.
+	Charging bool
+	// DryingMop reports whether the dock is drying the mop.
+	DryingMop bool
+	// DockError is DockErrorNone when there is no problem with the dock.
+	DockError DockError
 	// FanPower is the suction level. Its meaning depends on the model.
 	FanPower int
 	// WaterLevel and MopMode are nil on models without them. Their meaning
@@ -35,22 +45,18 @@ type Status struct {
 }
 
 func decodeStatus(result json.RawMessage) (*Status, error) {
-	// The status normally comes as the only element of a list.
-	raw := result
-	var list []json.RawMessage
-	if json.Unmarshal(result, &list) == nil {
-		if len(list) == 0 {
-			return nil, fmt.Errorf("roborocksdk: vacuum returned no status")
-		}
-		raw = list[0]
-	}
+	raw := first(result)
 	var s struct {
 		State      *State    `json:"state"`
 		Battery    int       `json:"battery"`
 		Error      ErrorCode `json:"error_code"`
 		CleanTime  int64     `json:"clean_time"` // seconds
 		CleanArea  int64     `json:"clean_area"` // square millimetres
-		InCleaning int       `json:"in_cleaning"`
+		Job        Job       `json:"in_cleaning"`
+		Progress   int       `json:"clean_percent"`
+		Charging   int       `json:"charge_status"`
+		DryingMop  int       `json:"dry_status"`
+		DockError  DockError `json:"dock_error_status"`
 		FanPower   int       `json:"fan_power"`
 		WaterLevel *int      `json:"water_box_mode"`
 		MopMode    *int      `json:"mop_mode"`
@@ -67,8 +73,10 @@ func decodeStatus(result json.RawMessage) (*Status, error) {
 		State: *s.State, Battery: s.Battery, Error: s.Error,
 		CleanTime: time.Duration(s.CleanTime) * time.Second,
 		CleanArea: float64(s.CleanArea) / 1e6,
-		Cleaning:  s.InCleaning != 0,
-		FanPower:  s.FanPower, WaterLevel: s.WaterLevel, MopMode: s.MopMode,
+		Cleaning:  s.Job != JobNone, Job: s.Job, Progress: s.Progress,
+		Charging:  s.Charging == 1 || *s.State == StateCharging || *s.State == StateFullyCharged,
+		DryingMop: s.DryingMop != 0, DockError: s.DockError,
+		FanPower: s.FanPower, WaterLevel: s.WaterLevel, MopMode: s.MopMode,
 		DoNotDisturb: s.DND != 0, Raw: raw,
 	}
 	const noMap = 63
@@ -78,6 +86,56 @@ func decodeStatus(result json.RawMessage) (*Status, error) {
 		}
 	}
 	return status, nil
+}
+
+// Job is what is being cleaned.
+type Job int
+
+// The kinds of cleaning.
+const (
+	JobNone          Job = 0
+	JobFloor         Job = 1
+	JobZones         Job = 2
+	JobRooms         Job = 3
+	JobMapping       Job = 4
+	JobRoomsAndZones Job = 11
+)
+
+var jobNames = map[Job]string{
+	JobNone: "none", JobFloor: "whole floor", JobZones: "zones", JobRooms: "rooms",
+	JobMapping: "mapping", JobRoomsAndZones: "rooms and zones",
+}
+
+func (j Job) String() string { return nameOf(jobNames, j, "job") }
+
+// DockError is a problem reported by a dock.
+type DockError int
+
+// DockErrorNone means there is no problem.
+const DockErrorNone DockError = 0
+
+var dockErrorNames = map[DockError]string{
+	DockErrorNone: "none",
+	32:            "no dust bag or filter",
+	33:            "dust bag or filter out of place",
+	34:            "air duct blocked",
+	35:            "auto-empty voltage error",
+	38:            "clean water tank empty",
+	39:            "dirty water tank full",
+	42:            "maintenance brush jammed",
+	44:            "dirty water tank latch open or water filter blocked",
+	46:            "no dustbin",
+	53:            "cleaning tank full or blocked",
+}
+
+func (e DockError) String() string { return nameOf(dockErrorNames, e, "dock error") }
+
+// nameOf returns the name of a value, or else its kind and number.
+func nameOf[T ~int](names map[T]string, value T, kind string) string {
+	if name, ok := names[value]; ok {
+		return name
+	}
+	return fmt.Sprintf("%s %d", kind, int(value))
 }
 
 // State is what a vacuum is doing. Newer models may report values that are not
@@ -153,12 +211,7 @@ var stateNames = map[State]string{
 	StateLocked:             "locked",
 }
 
-func (s State) String() string {
-	if name, ok := stateNames[s]; ok {
-		return name
-	}
-	return fmt.Sprintf("state %d", int(s))
-}
+func (s State) String() string { return nameOf(stateNames, s, "state") }
 
 // ErrorCode is a problem reported by a vacuum. Newer models may report values
 // that String does not know.
@@ -223,9 +276,4 @@ var errorNames = map[ErrorCode]string{
 	56:        "audio error",
 }
 
-func (c ErrorCode) String() string {
-	if name, ok := errorNames[c]; ok {
-		return name
-	}
-	return fmt.Sprintf("error %d", int(c))
-}
+func (c ErrorCode) String() string { return nameOf(errorNames, c, "error") }
